@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>无限枪战｜全功能版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#222;display:flex;flex-direction:column;align-items:center;color:#fff;font-family:system-ui}
+#game{border:3px solid #888;background:#000;cursor:crosshair}
+.info{margin:8px 0;font-size:18px}
+.tip{color:#aaa;font-size:14px;margin-bottom:6px}
+button{padding:6px 14px;margin:4px;background:#4488ff;border:none;border-radius:4px;color:#fff;cursor:pointer}
+#status{font-size:14px;color:#aaa;margin:2px 0}
+#gameOver{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.85);
+    padding:24px 40px;
+    border:2px solid #f44;
+    display:none;
+    text-align:center;
+}
+#pausePanel{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.85);
+    padding:24px 40px;
+    border:2px solid #88f;
+    text-align:center;
+}
+#savePanel{
+    margin-top:12px;
+    border-top:1px solid #555;
+    padding-top:12px;
+}
+#saveCode{width:320px;padding:6px;margin:6px 0;font-family:monospace}
+#cmdBox{
+    position:fixed;
+    top:16px;
+    left:50%;
+    transform:translateX(-50%);
+    display:none;
+    align-items:center;
+    gap:8px;
+    z-index:20;
+    background:rgba(0,0,0,0.8);
+    padding:8px 12px;
+    border:1px solid #60a5fa;
+    border-radius:6px;
+}
+#cmdBox label{font-size:14px;color:#dbeafe}
+#cmdInput{
+    width:280px;padding:6px 8px;
+    background:#111827;color:#fff;
+    border:1px solid #475569;border-radius:4px;
+    font-family:monospace;font-size:14px;
+}
+#cmdMsg{font-size:13px;color:#fbbf24;min-width:120px}
+#cmdHints{
+    position:fixed;top:54px;left:50%;transform:translateX(-50%);
+    display:none;z-index:20;flex-direction:column;gap:4px;
+    background:rgba(17,24,39,0.92);border:1px solid #60a5fa;border-radius:6px;
+    padding:8px 12px;min-width:320px;
+}
+body[data-theme="light"] #cmdHints{background:rgba(255,255,255,0.95);border-color:#93c5fd}
+.cmdHint{display:flex;justify-content:space-between;gap:14px;font-size:12px;padding:3px 6px;border-radius:4px}
+.cmdHint:hover{background:rgba(96,165,250,0.18)}
+.cmdHint b{font-family:monospace;color:#dbeafe}
+body[data-theme="light"] .cmdHint b{color:#1f2937}
+.cmdHint span{color:#9ca3af}
+body[data-theme="light"] .cmdHint span{color:#475569}
+#shopPanel{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:rgba(0,0,0,0.65);
+    z-index:10;
+}
+.shopWindow{
+    min-width:360px;
+    max-width:90vw;
+    max-height:90vh;
+    overflow:auto;
+    padding:22px;
+    background:#182235;
+    border:2px solid #60a5fa;
+    border-radius:8px;
+    box-shadow:0 12px 40px #000;
+    text-align:center;
+}
+.shopItems{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.shopItem{width:145px;padding:12px 8px;background:#243451;border:1px solid #48658f;border-radius:6px}
+.shopItem h3{margin-bottom:6px;font-size:16px}
+.shopItem p{min-height:38px;color:#cbd5e1;font-size:13px}
+.shopItem button{margin:8px 0 0}
+
+/* ===== 浅色主题 ===== */
+body[data-theme="light"]{background:#ffffff;color:#1f2937}
+body[data-theme="light"] #game{border-color:#b6c0cc;background:#ffffff}
+body[data-theme="light"] .tip{color:#556070}
+body[data-theme="light"] #status{color:#556070}
+body[data-theme="light"] #gameOver{background:rgba(255,255,255,0.92);border-color:#f87171;color:#1f2937}
+body[data-theme="light"] #pausePanel{background:rgba(255,255,255,0.92);border-color:#93c5fd;color:#1f2937}
+body[data-theme="light"] #savePanel{border-top-color:#cbd5e1}
+body[data-theme="light"] #saveCode,
+body[data-theme="light"] #loadCodeInput{background:#ffffff;color:#1f2937;border:1px solid #cbd5e1}
+body[data-theme="light"] #cmdBox{background:rgba(255,255,255,0.95);border-color:#93c5fd}
+body[data-theme="light"] #cmdBox label{color:#1f2937}
+body[data-theme="light"] #cmdInput{background:#ffffff;color:#1f2937;border-color:#cbd5e1}
+body[data-theme="light"] #cmdMsg{color:#b45309}
+body[data-theme="light"] #shopPanel{background:rgba(255,255,255,0.65)}
+body[data-theme="light"] .shopWindow{background:#f8fafc;border-color:#93c5fd;box-shadow:0 12px 40px rgba(0,0,0,0.15)}
+body[data-theme="light"] .shopItem{background:#eef2f7;border-color:#cbd5e1}
+body[data-theme="light"] .shopItem p{color:#475569}
+</style>
+</head>
+<body>
+<div class="info">
+分数：<span id="score">0</span> | 关卡：<span id="level">1</span> | 敌人剩余：<span id="enemyCount">0</span> | 当前武器：<span id="gunName">手枪</span> | 金币：<span id="gold">0</span> | 炮台库存：<span id="turretStock">0</span> | 当前炮台：<span id="turretType">普通</span> | C4：无限
+</div>
+<div id="status">护盾：无 | 加速：无 | 增伤：无</div>
+<div class="tip">1手枪｜2冲锋枪｜3霰弹枪10发｜4狙击枪｜5重机枪｜6榴弹｜7激光｜8AK47｜9脉冲｜0自动炮台｜滚轮切换枪｜红=普通 橙=快速 紫=坦克 | E安放C4 F放置选中的炮台 R引爆 | P暂停 | O存档面板</div>
+<canvas id="game" width="960" height="540"></canvas>
+<div>
+<button onclick="startGame()">开始游戏</button>
+<button onclick="resetGame()">重置</button>
+<button onclick="openShop()">商店</button>
+<button onclick="toggleTheme()" id="themeBtn">切换浅色/深色</button>
+</div>
+<p style="margin-top:8px">WASD移动，按住鼠标连发；敌人分类型，地图有回血/护盾/加速/增伤道具，右下角小地图</p>
+
+<div id="shopPanel">
+    <div class="shopWindow">
+        <h2>商店</h2>
+        <p>购买后自动暂停，关闭窗口后按 P 继续</p>
+        <div class="shopItems">
+            <div class="shopItem">
+                <h3>普通炮台</h3>
+                <p>自动发射普通子弹<br>价格：10 金币</p>
+                <button onclick="buyTurretType('basic')">购买</button>
+            </div>
+            <div class="shopItem">
+                <h3>爆裂炮台</h3>
+                <p>自动发射榴弹<br>价格：20 金币</p>
+                <button onclick="buyTurretType('grenade')">购买</button>
+            </div>
+            <div class="shopItem">
+                <h3>脉冲炮台</h3>
+                <p>自动发射脉冲弹<br>价格：20 金币</p>
+                <button onclick="buyTurretType('pulse')">购买</button>
+            </div>
+            <div class="shopItem"><h3>2 冲锋枪炮台</h3><p>自动发射冲锋枪弹<br>价格：20 金币</p><button onclick="buyTurretType('smg')">购买</button></div>
+            <div class="shopItem"><h3>3 霰弹枪炮台</h3><p>自动发射霰弹<br>价格：20 金币</p><button onclick="buyTurretType('shotgun')">购买</button></div>
+            <div class="shopItem"><h3>4 狙击枪炮台</h3><p>自动发射狙击弹<br>价格：20 金币</p><button onclick="buyTurretType('sniper')">购买</button></div>
+            <div class="shopItem"><h3>5 重机枪炮台</h3><p>自动发射重机枪弹<br>价格：20 金币</p><button onclick="buyTurretType('mg')">购买</button></div>
+            <div class="shopItem"><h3>7 激光炮台</h3><p>自动发射激光弹<br>价格：20 金币</p><button onclick="buyTurretType('laser')">购买</button></div>
+            <div class="shopItem"><h3>8 AK47炮台</h3><p>自动发射 AK47 弹<br>价格：20 金币</p><button onclick="buyTurretType('ak47')">购买</button></div>
+            <div class="shopItem">
+                <h3>自动炮台</h3>
+                <p>按敌人类型自动选择弹种<br>价格：50 金币</p>
+                <button onclick="buyTurretType('auto')">购买</button>
+            </div>
+            <div class="shopItem"><h3>回血包</h3><p>立即恢复 3 点生命<br>价格：15 金币</p><button onclick="buyShopItem('healPack')">购买</button></div>
+            <div class="shopItem"><h3>保护道具</h3><p>获得保护 20 秒<br>价格：15 金币</p><button onclick="buyShopItem('shield20')">购买</button></div>
+            <div class="shopItem"><h3>快速道具</h3><p>获得快速 20 秒<br>价格：15 金币</p><button onclick="buyShopItem('speed20')">购买</button></div>
+            <div class="shopItem"><h3>永久快速</h3><p>永久提升移动速度<br>价格：50 金币</p><button onclick="buyShopItem('permanentSpeed')">购买</button></div>
+            <div class="shopItem"><h3>额外血包</h3><p>最大生命和当前生命各加 5<br>价格：20 金币</p><button onclick="buyShopItem('extraHealth')">购买</button></div>
+        </div>
+        <p id="shopMessage" style="color:#fbbf24;min-height:20px"></p>
+        <button onclick="closeShop()">关闭</button>
+    </div>
+</div>
+
+<div id="cmdBox">
+    <label>指令</label>
+    <input id="cmdInput" placeholder="例：/jb set 1000" autocomplete="off">
+    <span id="cmdMsg"></span>
+</div>
+<div id="cmdHints">
+    <div class="cmdHint" data-fill="/jb set " title="设置当前金币数量"><b>/jb set 数字</b><span>设置金币</span></div>
+    <div class="cmdHint" data-fill="/damage " title="把指定武器的伤害改为数字（武器名：手枪/冲锋枪/霰弹枪/狙击枪/重机枪/榴弹枪/激光枪/AK47/脉冲炮）"><b>/damage 武器名 数字</b><span>调制武器伤害</span></div>
+    <div class="cmdHint" data-fill="/kill " title="杀死指定类型敌人：fast 普通、middle 快速、tank 坦克"><b>/kill fast|middle|tank</b><span>清除指定类型敌人</span></div>
+    <div class="cmdHint" data-fill="/kill all" title="杀死场上所有敌人"><b>/kill all</b><span>清除全部敌人</span></div>
+    <div class="cmdHint" data-fill="/invisible" title="开启后敌人看不见你，只会攻击炮台；没有炮台时四处游走，你仍可放置炮台和 C4"><b>/invisible</b><span>隐身模式开关</span></div>
+    <div class="cmdHint" data-fill="/stop" title="冻结敌人和炮台，玩家仍可移动、放置 C4 和炮台"><b>/stop</b><span>暂停敌人与炮台</span></div>
+    <div class="cmdHint" data-fill="/begin" title="恢复敌人和炮台的行动"><b>/begin</b><span>继续行动</span></div>
+</div>
+
+<div id="gameOver">
+    <h2>游戏结束</h2>
+    <p>最终分数：<span id="finalScore">0</span></p>
+    <p>到达关卡：<span id="finalLevel">1</span></p>
+    <button onclick="resetGame();document.getElementById('gameOver').style.display='none'">重新开始</button>
+</div>
+
+<div id="pausePanel">
+    <h2>游戏暂停</h2>
+    <p>按 P 继续游戏</p>
+    <div id="savePanel">
+        <p>存档码（按O显示）：</p>
+        <input id="saveCode" readonly placeholder="按O生成存档码">
+        <br>
+        <button onclick="loadFromCode()">读取存档</button>
+        <input id="loadCodeInput" placeholder="粘贴存档码" style="width:320px;padding:6px;margin:6px 0;font-family:monospace">
+    </div>
+</div>
+    <script src="game.js"></script>
+</body>
+</html>
